@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ShoppingCart, Plus, Minus, Trash2, Menu, X, Package, Star, ArrowRight, CreditCard, Shield, XCircle, Bot, Sparkles, HelpCircle, Zap, CheckCircle, Gift, TrendingUp, Clock, Truck, Wallet, Check, CreditCard as CardIcon, MapPin, User } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Trash2, Menu, X, Package, Star, ArrowRight, CreditCard, Shield, XCircle, Bot, Sparkles, HelpCircle, Zap, CheckCircle, Gift, TrendingUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Define types
@@ -69,7 +69,6 @@ const App = () => {
     const [isTyping, setIsTyping] = useState(false);
     const [showAssistantIcon, setShowAssistantIcon] = useState(false);
     const [hasAssistantBeenClosed, setHasAssistantBeenClosed] = useState(false);
-    const [showCartSummary, setShowCartSummary] = useState(false);
     const [checkoutStep, setCheckoutStep] = useState<'cart' | 'shipping' | 'payment' | 'confirm'>('cart');
 
     // Refs для автопрокрутки
@@ -287,29 +286,23 @@ const App = () => {
 
     useEffect(() => {
         // Определяем начальное сообщение в зависимости от страницы
-        let initialMessage: ChatMessage;
-
-        if (currentView === 'products') {
-            initialMessage = {
-                id: 1,
-                text: cartItems.length > 0
-                    ? 'Привет! Я София, ваш AI-помощник в TechStore. 👋\n\nЯ вижу, что у вас уже есть товары в корзине! Давайте я помогу вам:\n• Расскажу о ваших товарах\n• Помогу оформить заказ быстро\n• Посоветую дополнительные аксессуары\n• Расскажу об акциях и скидках\n\nЧем могу помочь?'
-                    : 'Привет! Я София, ваш AI-помощник в TechStore. 👋\n\nЯ могу помочь вам выбрать товары, сравнить характеристики или ответить на вопросы о продуктах. Чем могу помочь?',
-                sender: 'assistant',
-                timestamp: new Date(),
-                type: 'info'
-            };
-        } else if (currentView === 'cart') {
-            initialMessage = {
-                id: 1,
-                text: cartItems.length > 0
-                    ? 'Отлично! Вижу, что вы перешли в корзину! 🛒\n\nУ вас уже есть товары для оформления заказа. Я могу помочь:\n• Быстро оформить заказ в 1 клик\n• Проверить состав и стоимость\n• Настроить доставку\n• Выбрать способ оплаты\n• Ответить на вопросы\n\nГотовы к оформлению?'
-                    : 'Кажется, ваша корзина пуста! 😔\n\nНо я могу помочь:\n• Подобрать интересные товары\n• Рассказать об акциях\n• Ответить на вопросы\n• Помочь с выбором\n\nХотите вернуться к товарам?',
-                sender: 'assistant',
-                timestamp: new Date(),
-                type: cartItems.length > 0 ? 'checkout' : 'info'
-            };
-        }
+        const initialMessage: ChatMessage = currentView === 'products' ? {
+            id: 1,
+            text: cartItems.length > 0
+                ? 'Привет! Я София, ваш AI-помощник в TechStore. 👋\n\nЯ вижу, что у вас уже есть товары в корзине! Давайте я помогу вам:\n• Расскажу о ваших товарах\n• Помогу оформить заказ быстро\n• Посоветую дополнительные аксессуары\n• Расскажу об акциях и скидках\n\nЧем могу помочь?'
+                : 'Привет! Я София, ваш AI-помощник в TechStore. 👋\n\nЯ могу помочь вам выбрать товары, сравнить характеристики или ответить на вопросы о продуктах. Чем могу помочь?',
+            sender: 'assistant',
+            timestamp: new Date(),
+            type: 'info'
+        } : {
+            id: 1,
+            text: cartItems.length > 0
+                ? 'Отлично! Вижу, что вы перешли в корзину! 🛒\n\nУ вас уже есть товары для оформления заказа. Я могу помочь:\n• Быстро оформить заказ в 1 клик\n• Проверить состав и стоимость\n• Настроить доставку\n• Выбрать способ оплаты\n• Ответить на вопросы\n\nГотовы к оформлению?'
+                : 'Кажется, ваша корзина пуста! 😔\n\nНо я могу помочь:\n• Подобрать интересные товары\n• Рассказать об акциях\n• Ответить на вопросы\n• Помочь с выбором\n\nХотите вернуться к товарам?',
+            sender: 'assistant',
+            timestamp: new Date(),
+            type: cartItems.length > 0 ? 'checkout' : 'info'
+        };
 
         setAssistantMessages([initialMessage]);
 
@@ -558,7 +551,6 @@ const App = () => {
         };
 
         setAssistantMessages(prev => [...prev, summaryMessage]);
-        setShowCartSummary(true);
 
         setTimeout(() => {
             scrollToBottom();
@@ -770,32 +762,6 @@ const App = () => {
         }, 50);
     };
 
-    const handleAddRecommendation = (productId: number) => {
-        const product = mockProducts.find(p => p.id === productId);
-        if (product) {
-            addToCart(product);
-
-            // Recalculate values after adding to cart
-            const newCartItems = [...cartItems, {...product, quantity: 1}];
-            const newCartCount = newCartItems.reduce((count, item) => count + (item.quantity || 0), 0);
-            const itemPrice = calculateItemPrice(product);
-            const newCartTotal = cartTotal + itemPrice;
-
-            const addedMessage: ChatMessage = {
-                id: assistantMessages.length + 1,
-                text: `✅ Товар "${product.name}" добавлен в корзину!\n\nТеперь у вас ${newCartCount} ${newCartCount % 10 === 1 && newCartCount % 100 !== 11 ? 'товар' : (newCartCount % 10 >= 2 && newCartCount % 10 <= 4 && (newCartCount % 100 < 10 || newCartCount % 100 >= 20)) ? 'товара' : 'товаров'} на сумму ${formatRub(newCartTotal)} ₽.\n\nПродолжим оформление заказа?`,
-                sender: 'assistant',
-                timestamp: new Date(),
-                type: 'action'
-            };
-
-            setAssistantMessages(prev => [...prev, addedMessage]);
-
-            setTimeout(() => {
-                scrollToBottom();
-            }, 100);
-        }
-    };
 
     // Функция для получения действий в зависимости от текущего шага оформления
     const getCheckoutActions = () => {
