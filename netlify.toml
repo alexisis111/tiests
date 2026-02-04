@@ -1,7 +1,6 @@
 [build]
   command = "npm run build"
-  publish = "build/client"
-  base = "."
+  publish = "dist"
 
 [[redirects]]
   from = "/*"
